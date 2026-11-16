@@ -1,0 +1,30 @@
+name: build
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [kernel, nix, hass]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: DeterminateSystems/determinate-nix-action@v3
+      - uses: cachix/cachix-action@97e5ff84d02b3b4f9936339f767e17f03c9252ed
+        with:
+          name: iosevka-wliao
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Check push access
+        run: |
+          perm=$(curl -sf -H "Authorization: Bearer $CACHIX_AUTH_TOKEN" \
+            https://app.cachix.org/api/v1/cache/iosevka-wliao | jq -r .permission)
+          echo "permission: $perm"
+          case "$perm" in Write|Admin) ;; *) exit 1 ;; esac
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Build
+        run: nix build -L .#${{ matrix.package }}
