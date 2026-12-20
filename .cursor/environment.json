@@ -1,0 +1,6 @@
+{
+  "platform": "ubuntu",
+  "baseInstall": "bash .cursor/setup-nix.sh",
+  "install": "bash -lc 'export PATH=\"/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin:$PATH\"; nix --version && nix flake metadata --no-write-lock-file'",
+  "start": "bash .cursor/start-nix.sh"
+}
