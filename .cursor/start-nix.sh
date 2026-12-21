@@ -28,8 +28,14 @@ if [ "${1:-}" = "--stop" ]; then
   exit 0
 fi
 
-sudo update-binfmts --import qemu-aarch64 2>/dev/null || true
-sudo update-binfmts --enable qemu-aarch64 2>/dev/null || true
+if [ ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]; then
+  if [ -x /usr/lib/systemd/systemd-binfmt ] && [ -r /usr/lib/binfmt.d/qemu-aarch64.conf ]; then
+    sudo /usr/lib/systemd/systemd-binfmt /usr/lib/binfmt.d/qemu-aarch64.conf
+  else
+    sudo update-binfmts --import qemu-aarch64 2>/dev/null || true
+    sudo update-binfmts --enable qemu-aarch64 2>/dev/null || true
+  fi
+fi
 
 if [ -d /run/systemd/system ]; then
   if ! sudo systemctl is-active --quiet nix-daemon; then
